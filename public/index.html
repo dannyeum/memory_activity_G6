@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>우리 반, 마지막 한 페이지</title>
+<link rel="stylesheet" href="/common.css">
+<style>
+  main { max-width: 760px; margin: 0 auto; padding: 3rem 1.2rem 4rem; }
+  .hero { text-align: center; margin-bottom: 2.4rem; }
+  .hero h1 { font-size: clamp(2rem, 6vw, 3.2rem); }
+  .hero p { font-size: 1.1rem; }
+  .grid { display: grid; gap: 1.4rem; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+  .choice { padding: 2rem 1.4rem 1.6rem; text-align: center; display: grid; gap: .9rem; }
+  .choice h2 { font-size: 1.6rem; }
+  .big { display: block; width: 100%; padding: 1rem; border: 0; border-radius: 14px; font-size: 1.2rem; font-weight: 800; color: #fff; text-decoration: none; }
+  .t { background: var(--sky); } .s { background: var(--coral); }
+  input.code { width: 100%; font-size: 2rem; text-align: center; letter-spacing: .3em; padding: .5rem; border: 2px solid var(--line); border-radius: 14px; background: #fff; font-family: var(--head); }
+</style>
+</head>
+<body>
+<main>
+  <div class="hero">
+    <div class="brand" style="justify-content:center;font-size:1.2rem;margin-bottom:.8rem"><span class="mark">6-4</span> 졸업 학급 활동</div>
+    <h1>우리 반, 마지막 한 페이지</h1>
+    <p class="muted">함께 이야기하고, 투표하고, 웃으며 한 해를 넘겨 봐요.</p>
+  </div>
+  <div class="grid">
+    <section class="paper-card choice tape">
+      <h2>🙋 학생</h2>
+      <p class="muted">교실 화면의 다섯 자리 입장 코드를 입력해요.</p>
+      <form id="f">
+        <input class="code" id="code" inputmode="numeric" pattern="\d{5}" maxlength="5" placeholder="00000" aria-label="입장 코드" autocomplete="off">
+        <button class="big s" style="margin-top:.8rem">입장하기</button>
+      </form>
+    </section>
+    <section class="paper-card choice tape">
+      <h2>🧑‍🏫 선생님</h2>
+      <p class="muted">문항을 고르고 수업 세션을 만들어 QR을 띄워요.</p>
+      <a class="big t" href="/teacher">교사 진행 화면 열기</a>
+    </section>
+  </div>
+</main>
+<script>
+  document.getElementById('f').addEventListener('submit', e => {
+    e.preventDefault();
+    const c = document.getElementById('code').value.replace(/\D/g, '');
+    if (c.length === 5) location.href = '/j/' + c;
+  });
+</script>
+</body>
+</html>

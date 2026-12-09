@@ -1,0 +1,80 @@
+/* 우리 반, 마지막 한 페이지 — 공통 스타일 (밝고 따뜻한 졸업 앨범) */
+@import url('https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;600;800&display=swap');
+
+:root {
+  --paper: #fbf5ea;
+  --paper-2: #f4ead8;
+  --card: #fffdf8;
+  --ink: #3b2a1a;
+  --ink-2: #6b5843;
+  --line: #e5d6bd;
+  --coral: #e2674a;
+  --mustard: #f0b23a;
+  --sage: #4f9a74;
+  --sky: #3f7fb8;
+  --plum: #8a5a9e;
+  --shadow: 0 2px 0 rgba(59, 42, 26, .06), 0 10px 24px -12px rgba(59, 42, 26, .35);
+  --radius: 18px;
+  --head: 'Jua', 'Noto Sans KR', system-ui, sans-serif;
+  --body: 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  font-family: var(--body);
+  color: var(--ink);
+  background:
+    radial-gradient(circle at 12% 8%, rgba(240, 178, 58, .12), transparent 40%),
+    radial-gradient(circle at 92% 90%, rgba(226, 103, 74, .10), transparent 45%),
+    repeating-linear-gradient(0deg, transparent 0 31px, rgba(59, 42, 26, .035) 31px 32px),
+    var(--paper);
+  min-height: 100vh;
+  -webkit-text-size-adjust: 100%;
+}
+h1, h2, h3, .head { font-family: var(--head); font-weight: 400; letter-spacing: -.01em; margin: 0; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: .45; }
+:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
+
+.brand { display: flex; align-items: center; gap: .5rem; font-family: var(--head); }
+.brand .mark {
+  width: 1.9em; height: 1.9em; border-radius: 8px; display: grid; place-items: center;
+  background: var(--coral); color: #fff; transform: rotate(-6deg); box-shadow: var(--shadow); font-size: .9em;
+}
+.paper-card {
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
+}
+.tape { position: relative; }
+.tape::before {
+  content: ''; position: absolute; top: -12px; left: 50%; width: 96px; height: 24px; transform: translateX(-50%) rotate(-3deg);
+  background: rgba(240, 178, 58, .55); border-radius: 3px;
+}
+.badge {
+  display: inline-flex; align-items: center; gap: .3em; padding: .2em .65em; border-radius: 999px;
+  font-size: .8rem; font-weight: 600; background: var(--paper-2); color: var(--ink-2); border: 1px solid var(--line);
+}
+.badge.example { background: #fff3d6; color: #8a5a00; border-color: #f1d28f; }
+.badge.open { background: #e2f3ea; color: #1f6b46; border-color: #b4dcc6; }
+.badge.closed { background: #fde6df; color: #9b3a22; border-color: #f2bfae; }
+.badge.revealed { background: #e1ecf7; color: #1f4f80; border-color: #b6cde6; }
+.muted { color: var(--ink-2); }
+.dot { width: .6em; height: .6em; border-radius: 50%; display: inline-block; background: #bbb; }
+.dot.on { background: var(--sage); box-shadow: 0 0 0 3px rgba(79, 154, 116, .2); }
+.dot.off { background: var(--coral); }
+
+/* 막대그래프 */
+.bars { display: grid; grid-template-columns: minmax(6rem, max-content) minmax(0, 1fr) auto; align-items: center; gap: .7rem .9rem; }
+.bar { display: contents; }
+.bar .label { font-weight: 600; overflow-wrap: anywhere; }
+.bar .track { height: 2.2rem; background: var(--paper-2); border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
+.bar .fill { height: 100%; width: 0; background: var(--mustard); border-radius: 9px 0 0 9px; transition: width .6s cubic-bezier(.2, .8, .2, 1); }
+.bar.lead .fill { background: var(--coral); }
+.bar.answer .fill { background: var(--sage); }
+.bar .num { font-variant-numeric: tabular-nums; font-weight: 800; min-width: 6.5em; text-align: right; }
+
+.toast {
+  position: fixed; left: 50%; bottom: 1.2rem; transform: translateX(-50%); background: var(--ink); color: #fff;
+  padding: .7rem 1.1rem; border-radius: 12px; z-index: 50; max-width: 92vw; box-shadow: var(--shadow); font-weight: 600;
+}
+.hidden { display: none !important; }

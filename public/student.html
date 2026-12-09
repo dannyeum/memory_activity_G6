@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fbf5ea">
+<title>우리 반, 마지막 한 페이지 · 참여</title>
+<link rel="stylesheet" href="/common.css">
+<style>
+  body { font-size: 18px; }
+  .wrap { max-width: 520px; margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column; padding: .8rem 1rem calc(1rem + env(safe-area-inset-bottom)); }
+  header { display: flex; justify-content: space-between; align-items: center; font-size: .9rem; padding-bottom: .6rem; }
+  .stage { margin: .4rem 0 .2rem; display: flex; gap: .4rem; flex-wrap: wrap; }
+  .q { font-family: var(--head); font-size: 1.65rem; line-height: 1.35; margin: .5rem 0 1rem; word-break: keep-all; }
+  .clues { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+  .clue { background: #fff3d6; border: 1px dashed #e7c27a; padding: .45rem .8rem; border-radius: 10px; font-weight: 700; }
+  .grow { flex: 1; }
+  .opts { display: grid; gap: .7rem; }
+  .opt {
+    text-align: left; width: 100%; min-height: 3.6rem; padding: .8rem 1rem; border-radius: 16px; font-size: 1.15rem; font-weight: 700;
+    background: var(--card); border: 2px solid var(--line); box-shadow: var(--shadow); display: flex; align-items: center; gap: .7rem;
+  }
+  .opt .n { flex: none; width: 2rem; height: 2rem; border-radius: 50%; display: grid; place-items: center; background: var(--paper-2); font-size: .95rem; }
+  .opt[aria-pressed="true"] { border-color: var(--coral); background: #fff1ec; }
+  .opt[aria-pressed="true"] .n { background: var(--coral); color: #fff; }
+  .actions { position: sticky; bottom: 0; padding-top: .9rem; background: linear-gradient(transparent, var(--paper) 30%); display: grid; gap: .5rem; }
+  .submit { padding: 1.05rem; border: 0; border-radius: 16px; font-size: 1.25rem; font-weight: 800; color: #fff; background: var(--coral); box-shadow: var(--shadow); }
+  .skip { padding: .8rem; border: 2px dashed var(--line); border-radius: 14px; background: transparent; font-weight: 700; color: var(--ink-2); }
+  .panel { padding: 1.4rem 1.2rem; text-align: center; }
+  .panel .big-emoji { font-size: 3rem; }
+  .done { border: 2px solid #b4dcc6; background: #effaf3; }
+  .card-talk { padding: 2rem 1.3rem; font-family: var(--head); font-size: 1.6rem; line-height: 1.4; text-align: center; word-break: keep-all; transform: rotate(-1deg); }
+  .steps { text-align: left; margin: 1rem 0 0; padding-left: 1.3rem; line-height: 1.8; }
+  .order-row { display: flex; align-items: center; gap: .5rem; padding: .55rem .6rem; background: var(--card); border: 2px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
+  .order-row .n { flex: none; width: 2rem; height: 2rem; border-radius: 50%; background: var(--mustard); color: #fff; display: grid; place-items: center; font-weight: 800; }
+  .order-row .t { flex: 1; font-weight: 700; }
+  .order-row button { width: 3rem; height: 3rem; border-radius: 12px; border: 1px solid var(--line); background: var(--paper-2); font-size: 1.2rem; }
+  textarea { width: 100%; min-height: 7rem; border: 2px solid var(--line); border-radius: 14px; padding: .8rem; background: #fff; font-size: 1.1rem; resize: vertical; }
+  input.code { width: 100%; font-size: 2rem; text-align: center; letter-spacing: .3em; padding: .5rem; border: 2px solid var(--line); border-radius: 14px; background: #fff; font-family: var(--head); }
+  .note { font-size: .9rem; color: var(--ink-2); text-align: center; margin-top: .3rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand"><span class="mark">6-4</span> 마지막 한 페이지</div>
+    <div><span id="conn" class="dot" title="연결 상태"></span> <span id="codeLbl" class="muted"></span></div>
+  </header>
+  <main id="app" class="grow" aria-live="polite"></main>
+</div>
+<script src="/common.js"></script>
+<script>
+'use strict';
+const app = document.getElementById('app');
+const code = (location.pathname.match(/\/j\/(\d{5})/) || [])[1] || new URLSearchParams(location.search).get('c');
+const TKEY = c => 'lp.token.' + c;
+let token = null, state = null, selected = null, orderDraft = null, sending = false, localCard = null, cheerDraft = '';
+
+function showCodeForm(msg) {
+  app.innerHTML = `<div class="paper-card panel tape" style="margin-top:2rem">
+    <h2>입장 코드를 입력해요</h2><p class="muted">${LP.esc(msg || '교실 화면에 보이는 다섯 자리 숫자예요.')}</p>
+    <form id="cf"><input class="code" id="ci" inputmode="numeric" maxlength="5" placeholder="00000" aria-label="입장 코드" autocomplete="off">
+    <button class="submit" style="width:100%;margin-top:.8rem">입장하기</button></form></div>`;
+  document.getElementById('cf').onsubmit = e => { e.preventDefault(); const c = document.getElementById('ci').value.replace(/\D/g, ''); if (c.length === 5) location.href = '/j/' + c; };
+}
+
+async function join() {
+  document.getElementById('codeLbl').textContent = '코드 ' + code;
+  token = localStorage.getItem(TKEY(code));   // 이 기기의 입장 정보 복원용 (집계는 서버에서)
+  try {
+    const r = await LP.api(`/api/s/${code}/join`, { method: 'POST', body: { token } });
+    token = r.token; localStorage.setItem(TKEY(code), token);
+  } catch (e) {
+    if (e.status === 404) return showCodeForm('입장 코드를 찾을 수 없어요. 다시 확인해 주세요.');
+    if (e.status === 410) return render({ status: 'ended' });
+    app.innerHTML = `<div class="paper-card panel" style="margin-top:2rem"><p>${LP.esc(e.message)}</p><button class="submit" onclick="location.reload()">다시 시도</button></div>`;
+    return;
+  }
+  LP.live({
+    stream: `/api/s/${code}/stream?t=${encodeURIComponent(token)}`,
+    fetchState: () => LP.api(`/api/s/${code}/state?t=${encodeURIComponent(token)}`),
+    onState: render,
+    onConn: ok => { document.getElementById('conn').className = 'dot ' + (ok ? 'on' : 'off'); },
+    onGone: () => render({ status: 'gone' })
+  });
+}
+
+function header(s) {
+  const it = s.item;
+  return `<div class="stage"><span class="badge">${LP.esc(it.stage)}</span><span class="badge">${s.index + 1} / ${s.total}</span>${it.example ? '<span class="badge example">예시</span>' : ''}</div>
+    <div class="q">${LP.esc(it.question)}</div>`;
+}
+
+let lastSig = '';
+function render(s, force) {
+  // 다른 친구의 제출로 바뀌는 숫자는 학생 화면에 필요 없으므로, 내 화면에 영향 있는 변화만 다시 그림
+  const sig = JSON.stringify([s.status, s.joined, s.item && s.item.id, s.item && s.item.card, s.item && s.item.question, s.item && s.item.options, s.phase, s.revealed, s.my, s.revealed && s.results && s.results.answer, sending]);
+  if (!force && sig === lastSig) { state = s; return; }
+  lastSig = sig;
+  const prevItem = state && state.item && state.item.id;
+  state = s;
+  if (s.status === 'gone') { app.innerHTML = `<div class="paper-card panel" style="margin-top:2rem"><div class="big-emoji">📕</div><h2>활동이 정리되었어요</h2><p class="muted">선생님이 세션을 삭제했어요.</p></div>`; return; }
+  if (s.status === 'ended') { app.innerHTML = `<div class="paper-card panel tape" style="margin-top:2rem"><div class="big-emoji">🎓</div><h2>오늘 활동이 끝났어요</h2><p class="muted">함께해 줘서 고마워요. 중학교에서도 반짝이길!</p></div>`; return; }
+  if (s.joined === false) { localStorage.removeItem(TKEY(code)); location.reload(); return; }
+  const it = s.item; if (!it) return;
+  if (it.id !== prevItem) { selected = null; orderDraft = null; localCard = null; cheerDraft = ''; window.scrollTo(0, 0); }
+  // 입력 중인 응원 문장은 화면 갱신에도 지키기
+  const ta = document.getElementById('cheerText'); if (ta) cheerDraft = ta.value;
+
+  if (it.type === 'talk') return renderTalk(s);
+  const my = s.my || { submitted: false };
+  if (my.submitted) return renderDone(s, my);
+  if (s.phase === 'ready') {
+    app.innerHTML = header(s) + `<div class="paper-card panel"><div class="big-emoji">⏳</div><p><b>짝과 먼저 이야기해 봐요.</b></p><p class="muted">선생님이 투표를 열면 버튼이 나타나요.</p></div>` + optionsPreview(it);
+    return;
+  }
+  if (s.phase === 'closed') {
+    app.innerHTML = header(s) + `<div class="paper-card panel"><div class="big-emoji">🔒</div><p><b>투표가 마감되었어요.</b></p><p class="muted">교실 화면을 함께 봐요.</p></div>`;
+    return;
+  }
+  if (it.type === 'poll' || it.type === 'quiz') return renderChoice(s);
+  if (it.type === 'order') return renderOrder(s);
+  if (it.type === 'cheer') return renderCheer(s);
+}
+
+function optionsPreview(it) {
+  if (it.type === 'quiz') return `<div class="clues" style="margin-top:1rem">${(it.clues || []).map(c => `<span class="clue">🔎 ${LP.esc(c)}</span>`).join('')}</div>`;
+  if (!it.options) return '';
+  return `<ul class="muted" style="margin-top:1rem;line-height:1.8">${it.options.map(o => `<li>${LP.esc(o)}</li>`).join('')}</ul>`;
+}
+
+function renderChoice(s) {
+  const it = s.item;
+  app.innerHTML = header(s) +
+    (it.type === 'quiz' ? `<div class="clues">${(it.clues || []).map(c => `<span class="clue">🔎 ${LP.esc(c)}</span>`).join('')}</div>` : '') +
+    `<div class="opts" role="radiogroup">${it.options.map((o, i) =>
+      `<button class="opt" data-i="${i}" role="radio" aria-pressed="${selected === i}" aria-checked="${selected === i}"><span class="n">${i + 1}</span>${LP.esc(o)}</button>`).join('')}</div>
+    <div class="actions"><button class="submit" id="send" ${selected == null || sending ? 'disabled' : ''}>${sending ? '보내는 중…' : '제출하기'}</button>
+    <button class="skip" id="skipBtn" ${sending ? 'disabled' : ''}>이번엔 건너뛸래요</button></div>`;
+  app.querySelectorAll('.opt').forEach(b => b.onclick = () => { selected = Number(b.dataset.i); renderChoice(state); });
+  document.getElementById('send').onclick = () => submit(selected);
+  document.getElementById('skipBtn').onclick = () => submit('skip');
+}
+
+function renderOrder(s) {
+  const it = s.item;
+  if (!orderDraft) orderDraft = it.events.map(e => e.key);
+  const textOf = k => it.events.find(e => e.key === k).text;
+  app.innerHTML = header(s) + `<p class="muted" style="margin-top:-.4rem">▲▼ 버튼으로 먼저 일어난 일이 위로 오게 옮겨요.</p>
+    <div class="opts">${orderDraft.map((k, i) => `<div class="order-row"><span class="n">${i + 1}</span><span class="t">${LP.esc(textOf(k))}</span>
+      <button aria-label="위로" data-up="${i}" ${i === 0 ? 'disabled' : ''}>▲</button><button aria-label="아래로" data-down="${i}" ${i === orderDraft.length - 1 ? 'disabled' : ''}>▼</button></div>`).join('')}</div>
+    <div class="actions"><button class="submit" id="send" ${sending ? 'disabled' : ''}>${sending ? '보내는 중…' : '이 순서로 제출하기'}</button>
+    <button class="skip" id="skipBtn" ${sending ? 'disabled' : ''}>이번엔 건너뛸래요</button></div>`;
+  app.querySelectorAll('[data-up]').forEach(b => b.onclick = () => { const i = +b.dataset.up; [orderDraft[i - 1], orderDraft[i]] = [orderDraft[i], orderDraft[i - 1]]; renderOrder(state); });
+  app.querySelectorAll('[data-down]').forEach(b => b.onclick = () => { const i = +b.dataset.down; [orderDraft[i + 1], orderDraft[i]] = [orderDraft[i], orderDraft[i + 1]]; renderOrder(state); });
+  document.getElementById('send').onclick = () => submit([...orderDraft]);
+  document.getElementById('skipBtn').onclick = () => submit('skip');
+}
+
+function renderCheer(s) {
+  app.innerHTML = header(s) + `<textarea id="cheerText" maxlength="80" placeholder="예) 중학교에서도 서로 반갑게 인사하자!"></textarea>
+    <div class="note"><span id="cnt">0</span>/80 · 이름은 적지 않아요. 선생님이 확인한 문장만 교실 화면에 보여요.</div>
+    <div class="actions"><button class="submit" id="send" ${sending ? 'disabled' : ''}>${sending ? '보내는 중…' : '응원 보내기'}</button>
+    <button class="skip" id="skipBtn" ${sending ? 'disabled' : ''}>말로만 할래요 (건너뛰기)</button></div>`;
+  const ta = document.getElementById('cheerText'); ta.value = cheerDraft;
+  const cnt = () => document.getElementById('cnt').textContent = ta.value.length; cnt();
+  ta.oninput = () => { cheerDraft = ta.value; cnt(); };
+  document.getElementById('send').onclick = () => { if (!ta.value.trim()) return LP.toast('한 문장을 적거나 건너뛰기를 눌러 주세요.'); submit(null, ta.value); };
+  document.getElementById('skipBtn').onclick = () => submit('skip');
+}
+
+function renderTalk(s) {
+  const it = s.item;
+  const card = localCard != null ? it.cards[localCard] : it.card;
+  app.innerHTML = header(s) + `<div class="paper-card card-talk tape">${card ? '💬 ' + LP.esc(card) : '선생님이 카드를 뽑으면 여기에 나타나요.<br>직접 뽑아도 좋아요!'}</div>
+    <ol class="steps"><li>혼자 30초 동안 생각해요.</li><li>짝과 번갈아 이야기해요.</li><li>원하는 사람만 반 전체에 나눠요.</li></ol>
+    <p class="note">말하기 어려우면 “패스!”라고 해도 괜찮아요. 이 활동은 투표 없이 교실에서 직접 이야기해요.</p>
+    <div class="actions"><button class="skip" id="draw">🎴 다른 카드 뽑기</button>${localCard != null && it.card ? '<button class="skip" id="back">선생님 카드로 돌아가기</button>' : ''}</div>`;
+  document.getElementById('draw').onclick = () => {
+    const n = it.cards.length; let k; do { k = Math.floor(Math.random() * n); } while (n > 1 && it.cards[k] === card);
+    localCard = k; renderTalk(state);
+  };
+  const back = document.getElementById('back'); if (back) back.onclick = () => { localCard = null; renderTalk(state); };
+}
+
+function renderDone(s, my) {
+  const it = s.item;
+  let mine = '';
+  if (my.choice === 'skip') mine = '이번 문항은 건너뛰었어요.';
+  else if (it.type === 'poll' || it.type === 'quiz') mine = `내 선택: <b>${LP.esc(it.options[my.choice])}</b>`;
+  else if (it.type === 'order') mine = '내 순서를 보냈어요.';
+  else if (it.type === 'cheer') mine = `“${LP.esc(my.text || '')}”<br><span class="muted">${my.cheerStatus === 'approved' ? '교실 화면에 소개되었어요 ✨' : '선생님이 확인하고 있어요.'}</span>`;
+  let extra = '';
+  if (s.revealed && s.results && it.type === 'quiz' && my.choice !== 'skip') {
+    extra = my.choice === s.results.answer ? '<p>🎉 정답이에요!</p>' : `<p>정답은 <b>${LP.esc(it.options[s.results.answer])}</b>였어요.</p>`;
+  }
+  app.innerHTML = header(s) + `<div class="paper-card panel done"><div class="big-emoji">✅</div><h2>제출 완료!</h2><p>${mine}</p>${extra}
+    <p class="muted">${s.revealed ? '교실 화면에서 결과를 함께 봐요.' : '다음 문항이 열리면 화면이 저절로 바뀌어요.'}</p></div>`;
+}
+
+async function submit(choice, text) {
+  if (sending || !state) return;
+  sending = true; render(state);
+  try {
+    await LP.api(`/api/s/${code}/submit`, { method: 'POST', body: { token, itemId: state.item.id, choice: text != null ? 'text' : choice, text } });
+    sending = false;
+    const s = await LP.api(`/api/s/${code}/state?t=${encodeURIComponent(token)}`);   // 서버가 확정한 상태로만 완료 표시
+    render(s);
+  } catch (e) {
+    sending = false;
+    LP.toast(e.status ? e.message : '연결이 불안정해요. 잠시 후 다시 눌러 주세요.');
+    try { render(await LP.api(`/api/s/${code}/state?t=${encodeURIComponent(token)}`)); } catch { render(state); }
+  }
+}
+
+if (!code) showCodeForm(); else join();
+</script>
+</body>
+</html>

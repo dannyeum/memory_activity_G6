@@ -1,0 +1,22 @@
+{
+  "name": "uri-ban-last-page",
+  "version": "1.0.0",
+  "description": "우리 반, 마지막 한 페이지 — 졸업 학급 실시간 투표·대화 웹앱",
+  "main": "server.js",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test:e2e": "python3 tests/e2e.py http://localhost:3000",
+    "test:load": "node tests/load.js http://localhost:3000"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "qrcode": "^1.5.4"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=18"
+  }
+}

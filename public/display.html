@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>교실 화면 · 우리 반, 마지막 한 페이지</title>
+<link rel="stylesheet" href="/common.css">
+<style>
+  html { font-size: clamp(16px, 1.45vw, 30px); }
+  body { overflow: hidden; }
+  .screen { height: 100vh; display: grid; grid-template-columns: 1fr 15rem; grid-template-rows: auto minmax(0, 1fr) auto; gap: 1rem 1.6rem; padding: 1.2rem 2rem; }
+  .top { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; }
+  .top .brand { font-size: 1.3rem; }
+  .main { display: flex; flex-direction: column; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+  .stage { display: flex; gap: .5rem; margin-bottom: .6rem; }
+  .stage .badge { font-size: .85rem; }
+  .q { font-family: var(--head); font-size: 2.7rem; line-height: 1.3; word-break: keep-all; margin-bottom: 1.2rem; }
+  .side { display: flex; flex-direction: column; gap: 1rem; align-items: stretch; }
+  .qr { padding: .8rem; text-align: center; }
+  .qr img { width: 100%; aspect-ratio: 1; display: block; background: #fff; border-radius: 8px; }
+  .qr .code { font-family: var(--head); font-size: 2.2rem; letter-spacing: .15em; margin-top: .3rem; }
+  .qr .url { font-size: .7rem; color: var(--ink-2); overflow-wrap: anywhere; }
+  .count { padding: 1rem; text-align: center; }
+  .count .n { font-family: var(--head); font-size: 3.4rem; line-height: 1; color: var(--coral); }
+  .bars { gap: .75rem 1.1rem; font-size: 1.35rem; }
+  .bar .track { height: 2.6rem; }
+  .q { font-size: min(2.7rem, 6.2vh); }
+  .follow { flex: none; font-size: 1.1rem; padding: .7rem 1.1rem; margin-top: .9rem; }
+  .bar .num { font-size: 1.25rem; }
+  .opts-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: .8rem; font-size: 1.45rem; }
+  .opts-list div { padding: .8rem 1.1rem; font-weight: 700; }
+  .clues { display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.2rem; }
+  .clue { font-size: 1.8rem; font-family: var(--head); background: #fff3d6; border: 2px dashed #e7c27a; padding: .5rem 1.2rem; border-radius: 14px; transform: rotate(-1.5deg); }
+  .clue:nth-child(2n) { transform: rotate(1.5deg); }
+  .talk { flex: 1; display: grid; place-items: center; }
+  .talk .card { max-width: 46rem; padding: 3rem 2.6rem; font-family: var(--head); font-size: 3rem; line-height: 1.35; text-align: center; transform: rotate(-1.2deg); word-break: keep-all; }
+  .foot { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; color: var(--ink-2); font-size: .9rem; }
+  .follow { font-size: 1.25rem; margin-top: 1.2rem; padding: 1rem 1.3rem; border-left: 6px solid var(--mustard); background: rgba(255, 255, 255, .6); border-radius: 0 12px 12px 0; }
+  .follow b { font-family: var(--head); font-weight: 400; }
+  .wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 1rem; overflow: auto; padding: .6rem; }
+  .note { padding: 1.1rem 1.2rem; font-size: 1.3rem; line-height: 1.45; background: #fffbe9; word-break: keep-all; }
+  .note:nth-child(3n+1) { transform: rotate(-1.2deg); background: #fff1ec; }
+  .note:nth-child(3n+2) { transform: rotate(1deg); background: #eef7f1; }
+  .order-ans { display: grid; gap: .6rem; font-size: 1.5rem; counter-reset: o; }
+  .order-ans div { padding: .7rem 1rem; display: flex; justify-content: space-between; gap: 1rem; }
+  .center { flex: 1; display: grid; place-items: center; text-align: center; }
+  .fs { border: 1px solid var(--line); background: var(--card); border-radius: 10px; padding: .3rem .8rem; font-size: .8rem; }
+  .summary { margin-top: .8rem; font-size: 1.05rem; color: var(--ink-2); }
+</style>
+</head>
+<body>
+<div class="screen">
+  <div class="top">
+    <div class="brand"><span class="mark">6-4</span> <span id="title">우리 반, 마지막 한 페이지</span></div>
+    <div><span id="conn" class="dot"></span> <button class="fs" id="fs">전체화면</button></div>
+  </div>
+  <section class="main" id="main" aria-live="polite"></section>
+  <aside class="side">
+    <div class="paper-card qr">
+      <img id="qr" alt="참여 QR코드">
+      <div class="code" id="code"></div>
+      <div class="url" id="url"></div>
+    </div>
+    <div class="paper-card count" id="count"></div>
+  </aside>
+  <div class="foot"><span id="progress"></span><span>개별 학생의 선택은 공개되지 않아요</span></div>
+</div>
+<script src="/common.js"></script>
+<script>
+'use strict';
+const code = new URLSearchParams(location.search).get('c');
+const $ = id => document.getElementById(id);
+$('fs').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+$('code').textContent = code;
+$('qr').src = `/qr/${code}.svg`;
+LP.api('/api-base').then(r => $('url').textContent = r.base.replace(/^https?:\/\//, '') + '/j/' + code);
+
+function render(s) {
+  if (s.gone) return goneScreen();
+  $('title').textContent = s.title;
+  $('progress').textContent = s.item ? `${s.index + 1} / ${s.total} · ${s.item.stage}` : '';
+  const m = $('main');
+  if (s.status === 'ended') {
+    m.innerHTML = `<div class="center"><div><div style="font-size:5rem">🎓</div><h1 style="font-size:3.4rem">함께해 줘서 고마워요!</h1><p style="font-size:1.6rem" class="muted">우리 반의 마지막 한 페이지, 오래 기억할게요.</p></div></div>`;
+    $('count').innerHTML = ''; return;
+  }
+  const it = s.item; if (!it) return;
+  const badges = `<div class="stage"><span class="badge">${LP.esc(LP.typeName[it.type])}</span>${it.example ? '<span class="badge example">예시 문항</span>' : ''}
+    ${s.phase === 'open' ? '<span class="badge open">투표 중</span>' : s.phase === 'closed' ? '<span class="badge closed">마감</span>' : ''}${s.revealed ? '<span class="badge revealed">결과 공개</span>' : ''}</div>`;
+  const follow = (s.revealed || it.type === 'talk' || it.type === 'cheer') && it.followUps && it.followUps.length
+    ? `<div class="follow"><b>💭 함께 이야기해요</b><br>${it.followUps.map(LP.esc).join('<br>')}</div>` : '';
+
+  // 오른쪽 아래: 참여·제출 수 (결과 공개 전에는 이것만)
+  $('count').innerHTML = it.type === 'talk'
+    ? `<div class="muted">참여한 기기</div><div class="n">${s.participants}</div>`
+    : `<div class="muted">제출</div><div class="n">${s.counts.submitted}</div><div class="muted">참여 ${s.participants}명</div>`;
+
+  let body = '';
+  if (it.type === 'talk') {
+    body = `<div class="talk"><div class="paper-card card tape">${it.card ? LP.esc(it.card) : '🎴 카드를 뽑아 볼까요?'}</div></div>`;
+  } else if (it.type === 'cheer') {
+    const list = s.cheers || [];
+    body = list.length ? `<div class="wall">${list.map(c => `<div class="paper-card note">${LP.esc(c.text)}</div>`).join('')}</div>`
+      : `<div class="center"><p style="font-size:1.6rem" class="muted">짝에게 먼저 말해 보고, 원하는 친구는 한 문장으로 보내 주세요.<br>선생님이 확인한 문장이 여기에 나타나요.</p></div>`;
+  } else if (s.revealed && s.results) {
+    const r = s.results;
+    if (it.type === 'order') {
+      body = `<div class="order-ans">${r.events.map((e, i) => `<div class="paper-card"><span>${i + 1}. ${LP.esc(e)}</span><span class="muted">${r.positionRight[i]}명 맞힘</span></div>`).join('')}</div>
+        <div class="summary">모두 맞힌 친구 <b>${r.allRight}명</b> (${r.allRightPct}%) · 유효 응답 ${r.valid}명 기준${r.skipped ? ` · 건너뜀 ${r.skipped}명 제외` : ''}</div>`;
+    } else {
+      body = (it.type === 'quiz' ? cluesHtml(it) : '') + LP.barsHtml(it.options, r, { answer: it.type === 'quiz' ? r.answer : null }) +
+        `<div class="summary">제출 ${r.submitted}명 · 유효 응답 ${r.valid}명 기준 비율${r.skipped ? ` · 건너뜀 ${r.skipped}명 제외` : ''}${r.top.length > 1 ? ' · 공동 최다 득표' : ''}</div>`;
+    }
+  } else {
+    if (it.type === 'quiz') body = cluesHtml(it) + optsHtml(it.options);
+    else if (it.type === 'order') body = optsHtml(it.events.map(e => e.text));
+    else body = optsHtml(it.options);
+    if (s.phase === 'ready') body += `<div class="summary">짝과 먼저 이야기한 뒤, 선생님이 투표를 열면 휴대폰에서 골라요.</div>`;
+  }
+  m.innerHTML = badges + `<div class="q">${LP.esc(it.question)}</div>` + body + follow;
+}
+const cluesHtml = it => `<div class="clues">${(it.clues || []).map(c => `<span class="clue">🔎 ${LP.esc(c)}</span>`).join('')}</div>`;
+const optsHtml = opts => `<div class="opts-list">${opts.map((o, i) => `<div class="paper-card">${i + 1}. ${LP.esc(o)}</div>`).join('')}</div>`;
+function goneScreen() { $('main').innerHTML = '<div class="center"><h1>세션이 종료·삭제되었어요</h1></div>'; }
+
+if (!code) $('main').innerHTML = '<div class="center"><h1>주소에 입장 코드가 없어요</h1></div>';
+else LP.live({
+  stream: `/api/s/${code}/stream?view=display`,
+  fetchState: () => LP.api(`/api/s/${code}/state?view=display`),
+  onState: render,
+  onConn: ok => $('conn').className = 'dot ' + (ok ? 'on' : 'off'),
+  onGone: goneScreen
+});
+</script>
+</body>
+</html>
